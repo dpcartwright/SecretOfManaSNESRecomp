@@ -1,0 +1,299 @@
+diff --git a/recompiler/v2/emit_function.py b/recompiler/v2/emit_function.py
+index 613ac06..1c019a7 100644
+--- a/recompiler/v2/emit_function.py
++++ b/recompiler/v2/emit_function.py
+@@ -250,6 +250,125 @@ def _block_speed(bank: int, pc: int):
+     return runtime_code_speed(((bank & 0xFF) << 16) | (pc & 0xFFFF))
+ 
+ 
++def _rw_expr_pure(expr: str) -> bool:
++    """True when re-evaluating expr cannot have side effects.
++
++    The per-access charge line re-evaluates an access's bank/address
++    expressions immediately before the access statement; nothing in between
++    can observe or change them. A '(' preceded by an identifier character is
++    a call (a cast application has ')' or an operator before its '('), and
++    ++/-- mutate: reject both. Registers, temporaries, constants,
++    arithmetic and ternaries are pure.
++    """
++    if "++" in expr or "--" in expr:
++        return False
++    for i, ch in enumerate(expr):
++        if ch != "(":
++            continue
++        j = i - 1
++        while j >= 0 and expr[j] in " \t":
++            j -= 1
++        if j >= 0 and (expr[j].isalnum() or expr[j] == "_"):
++            return False
++    return True
++
++
++def _rw_charge_stmt(line: str, match) -> Optional[str]:
++    """The per-access charge statement for the single bus call in line.
++
++    None when the line is not exactly a chargeable shape -- the whole block
++    then falls back to the legacy lump. Address arithmetic mirrors the paced
++    helpers (cpu_read/writeN_paced) and the interpreter's word bus hook: a
++    word access charges its second byte at (uint16)(addr + 1), same bank.
++    """
++    import re
++    if re.search(r"\b(if|while|for|switch|case|do|return)\b", line):
++        return None
++    if line.count("(") != line.count(")") or line.count("{") != line.count("}"):
++        return None
++    start = match.end() - 1  # the call's '('
++    args, depth, cur = [], 0, []
++    for ch in line[start + 1:]:
++        if ch == "(":
++            depth += 1
++        elif ch == ")":
++            if depth == 0:
++                break
++            depth -= 1
++        if ch == "," and depth == 0:
++            args.append("".join(cur))
++            cur = []
++            continue
++        cur.append(ch)
++    args.append("".join(cur))
++    if len(args) not in (3, 4) or args[0].strip() != "cpu":
++        return None
++    bank_e, addr_e = args[1].strip(), args[2].strip()
++    if not _rw_expr_pure(bank_e) or not _rw_expr_pure(addr_e):
++        return None
++    bank24 = f"(((uint32_t)({bank_e})) << 16)"
++    if match.group(2) == "8":
++        return (f"cpu->master_cycles += "
++                f"cpu_region_speed({bank24} | (uint32_t)({addr_e}));")
++    return (f"cpu->master_cycles += cpu_region_speed({bank24} | (uint32_t)({addr_e}))"
++            f" + cpu_region_speed({bank24} | (uint16_t)(({addr_e}) + 1u));")
++
++
++def _region_weighted_block(pairs, cyc_const: int, lines: List[str]):
++    """(fetch_bytes, internal_cycles, transformed_lines), or None -> legacy lump.
++
++    Reproduces the interpreter oracle's master-cycle split at block
++    granularity: bus bytes (fetches here; data per access in the body) at
++    their region speed, internal cycles at 6. The legacy lump priced every
++    cycle at the code-region speed; the oracle prices
++    `_internal = _cyc - bus_cycles` at 6 on top of per-access bus charges
++    (interp_bridge.c run-opcode epilogue / bridge_timing_bus).
++
++    Conservative by construction, same spirit as region_pacing.plan(): any
++    shape that cannot be modelled exactly falls the whole block back. No
++    boundary hooks, no instruction restructuring, no device bracketing, no
++    APU-credit hook -- charges stay raw cpu->master_cycles +=, the same
++    accounting channel the legacy lump uses; only their value changes.
++    """
++    import re
++    from v2.region_pacing import data_bytes
++    from v2.region_pointers import MODES
++    bus_re = re.compile(r"\bcpu_(read|write)(8|16)\(")
++    mod_re = re.compile(r"(cpu->cycles \+= 1; cpu->master_cycles \+= )[^;]+(;)")
++    fetch = data_total = 0
++    for p in pairs:
++        insn = p[0]
++        if getattr(insn, "opcode", None) is None:
++            return None
++        if getattr(insn, "mode", None) in MODES:
++            return None
++        n = data_bytes(insn)
++        if n is None:
++            return None
++        fetch += insn.length
++        data_total += n
++    internal = cyc_const - fetch - data_total
++    if internal < 0:
++        return None
++    out: List[str] = []
++    for ln in lines:
++        hits = list(bus_re.finditer(ln))
++        if not hits:
++            # Runtime single-cycle modifiers (D.l page-cross, index
++            # page-cross, branch-taken) are internal cycles: price at 6 like
++            # the interpreter, not at the code-region speed.
++            out.append(mod_re.sub(r"\g<1>6\g<2>", ln))
++            continue
++        if len(hits) != 1:
++            return None
++        charge = _rw_charge_stmt(ln, hits[0])
++        if charge is None:
++            return None
++        out.append(charge)
++        out.append(ln)
++    return fetch, internal, out
++
++
+ def _dynamic_charge_lines(insn, speed_expr: str = "8") -> List[str]:
+     """Runtime-only per-instruction cycle charges (Axis-2 step C dynamics),
+     emitted as conditional `cpu->cycles += 1;` statements just before the
+@@ -804,7 +923,9 @@ def emit_function(rom: bytes, bank: int, start: int,
+     hook_by_pc24 = {pc24 & 0xFFFFFF: name
+                     for pc24, name in (entry_hooks or {}).items()
+                     if ((pc24 >> 16) & 0xFF) == bank}
+-    cfg = build_cfg(graph, instruction_blocks=instruction_blocks or get_rom_mapping() == ROM_MAP_SA1,
++    cfg = build_cfg(graph, instruction_blocks=(instruction_blocks
++                    or get_rom_mapping() == ROM_MAP_SA1
++                    or (0x40 <= (bank & 0xFF) <= 0x7F)),
+                     extra_leader_pcs=(
+                         {pc24 & 0xFFFF for pc24 in hook_by_pc24}
+                         | {pc24 & 0xFFFF for pc24 in mod_by_pc24}
+@@ -2515,7 +2636,8 @@ def emit_function(rom: bytes, bank: int, start: int,
+         # across a frame boundary. Every CFG block starts at an architectural
+         # instruction boundary, so it is safe to unwind here and resume this
+         # exact PC through the owning interpreter after host events run.
+-        if region_paced:
++        _wram_region = (not region_paced) and 0x40 <= (bank & 0xFF) <= 0x7F
++        if region_paced or _wram_region:
+             src.append('    cpu_aot_instruction_boundary(cpu);')
+         src.append(
+             f'    if (interp_bridge_lle_master_deadline_reached(cpu)) {{')
+@@ -2524,6 +2646,22 @@ def emit_function(rom: bytes, bank: int, start: int,
+             f'      return interp_bridge_lle_yield_unwind('
+             f'cpu, {_transfer_target_expr(block_pc24, False)});')
+         src.append('    }')
++        # The interpreter samples the IRQ line between instructions and hands
++        # the instruction to its scheduler as soon as the line is up with I
++        # clear (INTERP_RESUME_SITE_IRQ_PENDING). A compiled body must yield
++        # at that same instruction boundary, or the handler's saved frame
++        # names a later PC. Same guards as the interpreted check; WRAM-scoped
++        # like the deadline check above, so ROM blocks keep their established
++        # boundary behaviour. The unwind arms as non-deadline (the flag is
++        # cleared by default), matching the interpreter's IRQ resume path.
++        if _wram_region:
++            src.append(
++                f'    if (interp_bridge_lle_irq_boundary_reached(cpu)) {{')
++            src.append('      RecompStackPopYield();')
++            src.append(
++                f'      return interp_bridge_lle_yield_unwind('
++                f'cpu, {_transfer_target_expr(block_pc24, False)});')
++            src.append('    }')
+         # Once per execution of the hooked instruction: after the deadline
+         # check (a yield there hands the instruction, and with it the report,
+         # to the interpreter) and before the block's cycles are charged.
+@@ -2547,6 +2685,19 @@ def emit_function(rom: bytes, bank: int, start: int,
+         # Axis-5: also charge the region-weighted MASTER clocks (CPU cycles x
+         # code-region speed) into cpu->master_cycles, which paces the SPC700.
+         _cyc_const = _block_cycle_const(block_per_insn_ir.get(key, []))
++        # Region-weighted master charge at block granularity (oracle-mirroring
++        # split: fetch+internal in the lump, data accesses per access in the
++        # body). None -> keep the legacy lump for this block.
++        _rw = None
++        # Scope: only the WRAM code region (the ram_routine AOT path under
++        # validation) takes the region-weighted charge. ROM blocks keep the
++        # established lump emission: the oracle reference for this fix is the
++        # production build, and re-weighting ROM master clocks shifts the
++        # boot-frame hashes (measured) -- revalidating every title against
++        # interpreter semantics is a separate change.
++        if not region_paced and _cyc_const and 0x40 <= (bank & 0xFF) <= 0x7F:
++            _rw = _region_weighted_block(block_per_insn_ir.get(key, []), _cyc_const,
++                                         block_lines[key])
+         _paced_plan = None
+         if region_paced:
+             from v2.region_pacing import plan, mmio_guard
+@@ -2596,6 +2747,14 @@ def emit_function(rom: bytes, bank: int, start: int,
+             _spd_expr, _spd_const = _block_speed(bank, key.pc)
+             if _paced_plan is not None:
+                 src.append(f'    cpu_add_aot_master_cycles(cpu, {_paced_plan[0]});')
++            elif _rw is not None:
++                # Fetch bytes at code-region speed + static internal cycles at
++                # 6; the block's data accesses charge themselves per access in
++                # the body lines (region-weighted, interpreter-oracle split).
++                if _spd_const is not None:
++                    src.append(f'    cpu->master_cycles += {_rw[0] * _spd_const + _rw[1] * 6};')
++                else:
++                    src.append(f'    cpu->master_cycles += {_rw[0]} * ({_spd_expr}) + {_rw[1] * 6};')
+             elif _spd_const is not None:
+                 src.append(f'    cpu->master_cycles += {_cyc_const * _spd_const};')
+             else:
+@@ -2606,7 +2765,8 @@ def emit_function(rom: bytes, bank: int, start: int,
+             _paced_lines = [ln.replace('@PC_TARGET@', _target).replace(
+                 '@PC_TAIL@', f'interp_tier_dispatch_tail(cpu, {_target}, 0x{block_pc24:06X}u, _entry_s, _hrv)')
+                 for ln in _paced_plan[1]]
+-        for ln in (_paced_lines if _paced_lines is not None else block_lines[key]):
++        _rw_body = _rw[2] if _rw is not None else block_lines[key]
++        for ln in (_paced_lines if _paced_lines is not None else _rw_body):
+             # Inject a stack-auditor pop before any return so the shadow
+             # stack stays balanced. An LLE yield unwind is NOT a return: the
+             # bounce site resumes the interpreter mid-routine with pushed
+diff --git a/runner/src/cpu_state.h b/runner/src/cpu_state.h
+index 5baca06..ee8fbf8 100644
+--- a/runner/src/cpu_state.h
++++ b/runner/src/cpu_state.h
+@@ -855,6 +855,7 @@ RecompReturn interp_tier_dispatch_bank_miss(CpuState *cpu, uint32 addr_pc24,
+ #define RECOMP_RETURN_LLE_UNWIND_BASE 0x40000000
+ int interp_bridge_in_lle_scheduler(void);
+ int interp_bridge_lle_master_deadline_reached(const CpuState *cpu);
++int interp_bridge_lle_irq_boundary_reached(const CpuState *cpu);
+ int interp_bridge_lle_unwind_pending(void);
+ RecompReturn interp_bridge_lle_yield_unwind(CpuState *cpu, uint32 resume_pc24);
+ /* A compiled RTI. Under a host-delivered interrupt (interp_bridge_run_interrupt) the RTI is the host boundary:
+diff --git a/runner/src/snes/interp_bridge.c b/runner/src/snes/interp_bridge.c
+index dabcc5e..572f1fb 100644
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -1984,6 +1984,51 @@ int interp_bridge_lle_master_deadline_reached(const CpuState *cpu) {
+     return reached;
+ }
+ 
++/* The interpreter samples the IRQ line between instructions: an
++ * auto-quiescent run returns to its owning scheduler at the instruction start
++ * as soon as the line is up with I clear, so the handler is entered exactly
++ * there (see the `IRQs are sampled between instructions` block in
++ * interp_bridge_run_until_quiescent). A compiled body must yield at that same
++ * instruction, otherwise the handler's saved frame names a later PC and the
++ * guest diverges from the interpreter.
++ *
++ * Measured (Secret of Mana, WRAM `ram_routine` $7E83E2, TAS frame 106): the
++ * interpreter lands the IRQ before the routine's $7E840C epilogue, the AOT
++ * body ran on to its RTS and the handler was entered 7 guest-stack bytes later
++ * with a different A, corrupting $00:0594-$05B8 and the frame hash.
++ *
++ * Scope: emitted only for the WRAM code region (bank $40-$7F), so ROM blocks
++ * keep their established boundary behaviour. Same guards as the interpreted
++ * check (`auto_quiescent && steps && !in.i`): the scheduler/bounce depth pair
++ * stands in for `auto_quiescent`, and a body is always entered after at least
++ * one guest instruction of the run. */
++int interp_bridge_lle_irq_boundary_reached(const CpuState *cpu) {
++    if (!cpu || !g_snes) return 0;
++    /* Sync the beam to the guest clock before sampling the IRQ line, exactly
++     * as the interpreter does at every instruction boundary (the unconditional
++     * snes_sync_master_clock in the step loop). The compiled body's own
++     * boundary hook only syncs when snes_beam_event_due() reports an event
++     * nearby, and that predicate counts scanline ends and the HDMA boundary
++     * but NOT the IRQ comparators: a walk can land the beam exactly on a
++     * comparator (e.g. line 192 h=0 with clocks exhausted at the line wrap),
++     * and every later event_due() then measures to the NEXT line end / HDMA
++     * point, so the walker is never asked to consume clocks into the
++     * comparator line and inIrq never latches. The reference latches because
++     * it syncs unconditionally. Without this, the WRAM IRQ-boundary check
++     * samples a stale line and the IRQ-pending stop the reference takes is
++     * missed on absorbed invocations. */
++    snes_sync_master_clock(g_snes, cpu->master_cycles);
++    if (s_lle_sched_depth <= 0 || s_interp_bounce_owner_depth <= 0) return 0;
++    if (cpu->_flag_I) return 0;
++    if (g_snes->inIrq) return 1;
++    if (g_snes->cart && g_snes->cart->superfx &&
++        g_snes->cart->superfx->irq_pending) return 1;
++    if (g_snes->cart && g_snes->cart->cx4 &&
++        cx4_irq_pending(g_snes->cart->cx4)) return 1;
++    if (g_snes->cart && g_snes->cart->sa1 &&
++        sa1_cpu_irq_pending(g_snes->cart->sa1)) return 1;
++    return 0;
++}
+ RecompReturn interp_bridge_aot_rti(CpuState *cpu, uint32 popped_pc24) {
+     if (s_interp_bridge_depth > 0 && s_interp_owner_is_scheduler) {
+         /* The handler's frame is done, not suspended: nothing to resume later. */
+diff --git a/runner/src/snes/interp_bridge.h b/runner/src/snes/interp_bridge.h
+index 25c74a2..046a81c 100644
+--- a/runner/src/snes/interp_bridge.h
++++ b/runner/src/snes/interp_bridge.h
+@@ -300,6 +300,7 @@ void interp_bridge_set_irq_deadline(uint64_t (*next_latch)(void));
+  * architecturally interruptible instructions use this at their legal byte
+  * boundaries before unwinding to the owning interpreter. */
+ int interp_bridge_lle_master_deadline_reached(const CpuState *cpu);
++int interp_bridge_lle_irq_boundary_reached(const CpuState *cpu);
+ int interp_bridge_lle_unwind_pending(void);
+ 
+ /* Execute an architectural interrupt handler through its terminal RTI. The

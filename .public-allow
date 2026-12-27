@@ -1,0 +1,2 @@
+# tools/check-public.py allowlist for this repository (format: see the tool's --help).
+# rom/README.md is exempt by name. Nothing else needs an exception.

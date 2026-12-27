@@ -1,0 +1,26 @@
+# Cartridge images and everything derived from them: never commit (FRAMEWORK.md §1)
+vanilla/
+rom/*
+!rom/README.md
+*.sfc
+*.smc
+*.srm
+*.sav
+*.state
+*.bk2
+*.smv
+*.ips
+*.bps
+*.ups
+# Fetched framework and decompilation, generated game C
+external/
+port/src/gen*/
+port/recomp/funcs.h
+# Build output, scratch and play data
+build*/
+port/build*/
+port/dist/
+port/saves/
+.work/
+sessions/
+__pycache__/

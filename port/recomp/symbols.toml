@@ -1,0 +1,2671 @@
+# Symbol map for Secret of Mana (USA) — analysis roots for tools/regen.sh.
+#
+# GENERATED from the upstream secretofmana decomp's reference CSVs
+# (config/som/ at the decomp commit in external.pins) by a one-off script on 2026-12-24.
+# Every [[func]] is an AOT analysis root (emit = true); the analyzer still
+# gates each variant — only variants it proves safe become AOT code.
+#
+# Provenance per source CSV:
+#   seeds.csv    33 ROM seeds (C0-C3) with their true entry modes (m,x columns).
+#                C08004 (reset) intentionally absent: bank00.cfg auto_vectors
+#                roots I_RESET from the vector table (probe-verified AOT).
+#   handlers.csv 242 C2 actor-handler entries. The CSV carries no m,x columns;
+#                they default to entry 1,1 (the probe's first-pass choice).
+#                C234D8/C2995D also appear in seeds.csv — the seeds' modes win.
+#   banks.csv    19 fn_/fj_ routine roots (data-bank-parameterised routines).
+#                No m,x data; default 1,1. fn_E083E2 excluded (RAM).
+#
+# NOT seeded (deliberate):
+#   E0xxxx title-program seeds — work-RAM code (packed at C7:7C00 in ROM);
+#     the analyzer cannot AOT RAM bytes. Phase C represents the runtime scheme.
+#   widths.csv addresses (C1D017, C09A63, C09A71) — mid-routine width fixes;
+#     the cfg format has no mid-function width directive and the analyzer tracks
+#     M/X through decoded flow. Recorded in the bank cfg comments.
+#   parts.csv pieces (C14C21, C14C22, C14CC0) — run only as stack-frame copies
+#     the unpacker MODIFIES; seeding unmodified ROM bytes would analyse wrong code.
+
+[[func]]
+name = "fn_C01804"
+addr = "1804"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01806"
+addr = "1806"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01811"
+addr = "1811"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01813"
+addr = "1813"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0181E"
+addr = "181e"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01820"
+addr = "1820"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0182B"
+addr = "182b"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0182D"
+addr = "182d"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01883"
+addr = "1883"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C01893"
+addr = "1893"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0189D"
+addr = "189d"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0190A"
+addr = "190a"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C0190C"
+addr = "190c"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fj_C01ACA"
+addr = "1aca"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "som_C0_20A7"
+addr = "20a7"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C0_88CF"
+addr = "88cf"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "som_C0_8A4B"
+addr = "8a4b"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "fn_C09A60"
+addr = "9a60"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "som_C0_A64A"
+addr = "a64a"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "som_C0_AC26"
+addr = "ac26"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "som_C0_C0A8"
+addr = "c0a8"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "som_C0_C1CF"
+addr = "c1cf"
+bank = 0xc0
+emit = true
+entry_m = 1
+entry_x = 1
+# src: seeds
+
+[[func]]
+name = "som_C1_0040"
+addr = "0040"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_0091"
+addr = "0091"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00A1"
+addr = "00a1"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00AB"
+addr = "00ab"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00BB"
+addr = "00bb"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00CB"
+addr = "00cb"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00DB"
+addr = "00db"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_00E9"
+addr = "00e9"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_2729"
+addr = "2729"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_275A"
+addr = "275a"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_276F"
+addr = "276f"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_279F"
+addr = "279f"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_27B4"
+addr = "27b4"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_2F5E"
+addr = "2f5e"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_36D4"
+addr = "36d4"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_3711"
+addr = "3711"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C1_4C06"
+addr = "4c06"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "fn_C1C5D1"
+addr = "c5d1"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C1C731"
+addr = "c731"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "fn_C1C8A9"
+addr = "c8a9"
+bank = 0xc1
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks
+
+[[func]]
+name = "som_C2_0AFD"
+addr = "0afd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_0B50"
+addr = "0b50"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_0B8B"
+addr = "0b8b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_0E21"
+addr = "0e21"
+bank = 0xc2
+emit = true
+entry_m = 0
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_274C"
+addr = "274c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_2C0A"
+addr = "2c0a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_2D2E"
+addr = "2d2e"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_311D"
+addr = "311d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3182"
+addr = "3182"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3197"
+addr = "3197"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_31D4"
+addr = "31d4"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_34B9"
+addr = "34b9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_34D8"
+addr = "34d8"
+bank = 0xc2
+emit = true
+entry_m = 0
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_3622"
+addr = "3622"
+bank = 0xc2
+emit = true
+entry_m = 0
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_36B8"
+addr = "36b8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_36BC"
+addr = "36bc"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3766"
+addr = "3766"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3ADB"
+addr = "3adb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3C78"
+addr = "3c78"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3CAB"
+addr = "3cab"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3D34"
+addr = "3d34"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3D48"
+addr = "3d48"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3D5A"
+addr = "3d5a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3D8C"
+addr = "3d8c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3E27"
+addr = "3e27"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3E7F"
+addr = "3e7f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3ED6"
+addr = "3ed6"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3F4C"
+addr = "3f4c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3F78"
+addr = "3f78"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3F93"
+addr = "3f93"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_3FD9"
+addr = "3fd9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4083"
+addr = "4083"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4090"
+addr = "4090"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4091"
+addr = "4091"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4143"
+addr = "4143"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_415D"
+addr = "415d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_41A0"
+addr = "41a0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_41F8"
+addr = "41f8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4213"
+addr = "4213"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4235"
+addr = "4235"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_42D3"
+addr = "42d3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_42E0"
+addr = "42e0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_42E1"
+addr = "42e1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_42E8"
+addr = "42e8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4341"
+addr = "4341"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4412"
+addr = "4412"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4413"
+addr = "4413"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4437"
+addr = "4437"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4467"
+addr = "4467"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4477"
+addr = "4477"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_44A2"
+addr = "44a2"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_44A8"
+addr = "44a8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4AFB"
+addr = "4afb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_4F7D"
+addr = "4f7d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_507D"
+addr = "507d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_50BA"
+addr = "50ba"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5150"
+addr = "5150"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5193"
+addr = "5193"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_51CD"
+addr = "51cd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_526A"
+addr = "526a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5277"
+addr = "5277"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5278"
+addr = "5278"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_52B0"
+addr = "52b0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_52B7"
+addr = "52b7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_52F0"
+addr = "52f0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5329"
+addr = "5329"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5354"
+addr = "5354"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_539F"
+addr = "539f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_53F1"
+addr = "53f1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_540C"
+addr = "540c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_542E"
+addr = "542e"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_556D"
+addr = "556d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5571"
+addr = "5571"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5572"
+addr = "5572"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5576"
+addr = "5576"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5586"
+addr = "5586"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_55A2"
+addr = "55a2"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_55E3"
+addr = "55e3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_560B"
+addr = "560b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5612"
+addr = "5612"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5663"
+addr = "5663"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_56C3"
+addr = "56c3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_56DB"
+addr = "56db"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5775"
+addr = "5775"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_59DD"
+addr = "59dd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_59F7"
+addr = "59f7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5A41"
+addr = "5a41"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5A66"
+addr = "5a66"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5ACF"
+addr = "5acf"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5AFC"
+addr = "5afc"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5B0E"
+addr = "5b0e"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5B10"
+addr = "5b10"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5B74"
+addr = "5b74"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5B86"
+addr = "5b86"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5C06"
+addr = "5c06"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5C0B"
+addr = "5c0b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5C61"
+addr = "5c61"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5C70"
+addr = "5c70"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5C80"
+addr = "5c80"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5CC8"
+addr = "5cc8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5CD7"
+addr = "5cd7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5CD9"
+addr = "5cd9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5FE0"
+addr = "5fe0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_5FF1"
+addr = "5ff1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_600F"
+addr = "600f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_602D"
+addr = "602d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_603B"
+addr = "603b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_604B"
+addr = "604b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_60BB"
+addr = "60bb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6175"
+addr = "6175"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_617F"
+addr = "617f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6183"
+addr = "6183"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_619A"
+addr = "619a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_61B1"
+addr = "61b1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_61D0"
+addr = "61d0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_620D"
+addr = "620d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6242"
+addr = "6242"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6273"
+addr = "6273"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6292"
+addr = "6292"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_629C"
+addr = "629c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_62B8"
+addr = "62b8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_62C2"
+addr = "62c2"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_630F"
+addr = "630f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_63AB"
+addr = "63ab"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_63AC"
+addr = "63ac"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_63D4"
+addr = "63d4"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_641D"
+addr = "641d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6501"
+addr = "6501"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6520"
+addr = "6520"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_654B"
+addr = "654b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_65DC"
+addr = "65dc"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_65DD"
+addr = "65dd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_65E7"
+addr = "65e7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_65ED"
+addr = "65ed"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6610"
+addr = "6610"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_66A0"
+addr = "66a0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_66D9"
+addr = "66d9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_675A"
+addr = "675a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_67AD"
+addr = "67ad"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_67AE"
+addr = "67ae"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_67D1"
+addr = "67d1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_68FB"
+addr = "68fb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_69B9"
+addr = "69b9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_69F7"
+addr = "69f7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6A11"
+addr = "6a11"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6A98"
+addr = "6a98"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6B1B"
+addr = "6b1b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6B33"
+addr = "6b33"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6B63"
+addr = "6b63"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6BAD"
+addr = "6bad"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6BAE"
+addr = "6bae"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6BFF"
+addr = "6bff"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6C35"
+addr = "6c35"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6C77"
+addr = "6c77"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6C9F"
+addr = "6c9f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6CCB"
+addr = "6ccb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6CD9"
+addr = "6cd9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6CE0"
+addr = "6ce0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6D2F"
+addr = "6d2f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6D6F"
+addr = "6d6f"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6DE7"
+addr = "6de7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6DFB"
+addr = "6dfb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6E82"
+addr = "6e82"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6EBA"
+addr = "6eba"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6ECA"
+addr = "6eca"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6ECB"
+addr = "6ecb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6EEB"
+addr = "6eeb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6F05"
+addr = "6f05"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6F2E"
+addr = "6f2e"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6F68"
+addr = "6f68"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_6F9C"
+addr = "6f9c"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_70B3"
+addr = "70b3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_70C5"
+addr = "70c5"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7110"
+addr = "7110"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7272"
+addr = "7272"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7273"
+addr = "7273"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_727D"
+addr = "727d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_72C1"
+addr = "72c1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_72FF"
+addr = "72ff"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_734B"
+addr = "734b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7388"
+addr = "7388"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_73A7"
+addr = "73a7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_73AD"
+addr = "73ad"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_73B7"
+addr = "73b7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_73E6"
+addr = "73e6"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7456"
+addr = "7456"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_74F9"
+addr = "74f9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7605"
+addr = "7605"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7661"
+addr = "7661"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_76D1"
+addr = "76d1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_76E3"
+addr = "76e3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7716"
+addr = "7716"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_772A"
+addr = "772a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_77A7"
+addr = "77a7"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_77BF"
+addr = "77bf"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7938"
+addr = "7938"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7A29"
+addr = "7a29"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7A56"
+addr = "7a56"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7A6B"
+addr = "7a6b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7A82"
+addr = "7a82"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7AAA"
+addr = "7aaa"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7ABD"
+addr = "7abd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7AD0"
+addr = "7ad0"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7AF4"
+addr = "7af4"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_7EC3"
+addr = "7ec3"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8009"
+addr = "8009"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8138"
+addr = "8138"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_821B"
+addr = "821b"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8374"
+addr = "8374"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_83D8"
+addr = "83d8"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8455"
+addr = "8455"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8883"
+addr = "8883"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_89D1"
+addr = "89d1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8A91"
+addr = "8a91"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8AFC"
+addr = "8afc"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8B31"
+addr = "8b31"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8C20"
+addr = "8c20"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8CFA"
+addr = "8cfa"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8CFB"
+addr = "8cfb"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8D29"
+addr = "8d29"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8D42"
+addr = "8d42"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8D62"
+addr = "8d62"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8D82"
+addr = "8d82"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8D89"
+addr = "8d89"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8DA5"
+addr = "8da5"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8DC1"
+addr = "8dc1"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8DCA"
+addr = "8dca"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8E1A"
+addr = "8e1a"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8E38"
+addr = "8e38"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8E92"
+addr = "8e92"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8F20"
+addr = "8f20"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8F33"
+addr = "8f33"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_8FED"
+addr = "8fed"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_9158"
+addr = "9158"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_9224"
+addr = "9224"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_986D"
+addr = "986d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_993D"
+addr = "993d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_994D"
+addr = "994d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_995D"
+addr = "995d"
+bank = 0xc2
+emit = true
+entry_m = 0
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C2_996D"
+addr = "996d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_997D"
+addr = "997d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_998D"
+addr = "998d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_999D"
+addr = "999d"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_99AD"
+addr = "99ad"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_99BD"
+addr = "99bd"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_9C20"
+addr = "9c20"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_9C93"
+addr = "9c93"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C2_D3F9"
+addr = "d3f9"
+bank = 0xc2
+emit = true
+entry_m = 1
+entry_x = 1
+# src: handlers
+
+[[func]]
+name = "som_C3_0000"
+addr = "0000"
+bank = 0xc3
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C3_005D"
+addr = "005d"
+bank = 0xc3
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "som_C3_05E0"
+addr = "05e0"
+bank = 0xc3
+emit = true
+entry_m = 1
+entry_x = 0
+# src: seeds
+
+[[func]]
+name = "fn_C76AC3"
+addr = "6ac3"
+bank = 0xc7
+emit = true
+entry_m = 1
+entry_x = 1
+# src: banks

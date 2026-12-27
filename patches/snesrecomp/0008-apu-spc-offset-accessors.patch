@@ -1,0 +1,30 @@
+diff -ruN a/runner/src/common_rtl.c b/runner/src/common_rtl.c
+--- a/runner/src/common_rtl.c	2026-12-21 19:08:27.601305313 +0000
++++ b/runner/src/common_rtl.c	2026-12-21 19:08:27.619806430 +0000
+@@ -350,6 +350,12 @@
+   return (m / RTL_MASTER_PER_SEC) * RTL_SMP_HALF_PER_SEC +
+          (m % RTL_MASTER_PER_SEC) * RTL_SMP_HALF_PER_SEC / RTL_MASTER_PER_SEC;
+ }
++/* The re-anchor offset is host state that decides SPC timing: a snapshot
++ * carries it (the title's chunk, through these two), or a load into a fresh
++ * process re-anchors at its first port access and runs the SPC on a different
++ * cycle than the process that saved it. */
++int64_t RtlApuSpcOffset(void) { return s_apu_spc_offset; }
++void RtlApuSetSpcOffset(int64_t offset) { s_apu_spc_offset = offset; }
+ /* SPC cycle c starts at half-cycle 2c. A state load or reset leaves portClock
+  * elsewhere: re-anchor when the two are far apart. */
+ static int64_t rtl_apu_spc_cycle(int64_t half) {
+diff -ruN a/runner/src/common_rtl.h b/runner/src/common_rtl.h
+--- a/runner/src/common_rtl.h	2026-12-21 19:08:27.601386794 +0000
++++ b/runner/src/common_rtl.h	2026-12-21 19:08:27.619905853 +0000
+@@ -502,6 +502,10 @@
+ /* Master-clock APU timeline (see common_rtl.c); lead: master clocks from an
+  * instruction's start to its port access. */
+ void RtlApuUseMasterClock(bool on, uint32_t lead);
++/* Master-clock APU mode's SPC re-anchor offset, for titles that save it in
++ * their snapshot chunk (see rtl_apu_spc_cycle). */
++int64_t RtlApuSpcOffset(void);
++void RtlApuSetSpcOffset(int64_t offset);
+ /* The master clock of a port access by the instruction starting at `start`,
+  * `lead` clocks in: a host that places stalls (DRAM refresh) adds those that
+  * fall before the access. */

@@ -1,0 +1,52 @@
+diff --git a/runner/src/beam_frame_driver.c b/runner/src/beam_frame_driver.c
+index f71c2fb..ade4453 100644
+--- a/runner/src/beam_frame_driver.c
++++ b/runner/src/beam_frame_driver.c
+@@ -222,6 +222,17 @@ static uint64_t next_refresh_stop(uint64_t now) {
+   return snes_refresh_at_beam() ? snes_next_refresh(g_snes, now) + 1u : UINT64_MAX;
+ }
+ 
++static int s_irq_as_slice = -1; /* -1: not chosen; env overrides the title */
++void snes_beam_frame_driver_set_irq_as_slice(bool on) { s_irq_as_slice = on; }
++static bool irq_as_slice(void) {
++  static int env = -2;
++  if (env == -2) {
++    const char *e = getenv("SNESRECOMP_IRQ_SLICE");
++    env = e ? e[0] != '0' : -1;
++  }
++  return env >= 0 ? env : s_irq_as_slice > 0;
++}
++
+ static void take_interrupt(uint32_t vector, uint64_t frame_end, bool nmi) {
+   if (s_hooks && s_hooks->interrupt_entry) s_hooks->interrupt_entry(nmi);
+   cpu_push_interrupt_frame_at(&g_cpu, s_resume_pc);
+@@ -229,7 +240,7 @@ static void take_interrupt(uint32_t vector, uint64_t frame_end, bool nmi) {
+   g_cpu.master_cycles += BFD_INTERRUPT_CLOCKS;
+   snes_refresh_charge(); /* a refresh point inside the sequence stalls it */
+   if (nmi && s_hooks && s_hooks->nmi_taken) s_hooks->nmi_taken();
+-  if (nmi) {
++  if (nmi || irq_as_slice()) {
+     /* The NMI handler is an ordinary slice from its vector: it stops at the
+      * next refresh point like every other one and goes on in the field's
+      * slices, rather than running whole to its RTI with its refresh charged
+diff --git a/runner/src/beam_frame_driver.h b/runner/src/beam_frame_driver.h
+index 050c759..5a81fb7 100644
+--- a/runner/src/beam_frame_driver.h
++++ b/runner/src/beam_frame_driver.h
+@@ -45,6 +45,16 @@ void snes_beam_frame_driver_draw_ppu_frame_observed(
+  *    instructions, and keeps the beam where the CPU is after each slice. */
+ bool snes_beam_frame_driver_exact(void);
+ 
++/* Exact rules only. Deliver IRQs like the field's NMI: as an ordinary slice
++ * from the vector, so the handler's RTI resumes wherever the guest stack says.
++ * Off (default), an IRQ is a host interrupt run that ends at the first RTI it
++ * executes. That loses a guest whose IRQ handler runs code that takes and
++ * returns from a nested COP/BRK before the IRQ's own RTI: the nested RTI ends
++ * the run and the CPU goes on at the interrupted PC with the nested handler's
++ * registers (Assault Suits Valken's task scheduler at $80:86CD, a COP $17
++ * from $80:9D7E). SNESRECOMP_IRQ_SLICE=0|1 overrides the title's choice. */
++void snes_beam_frame_driver_set_irq_as_slice(bool on);
++
+ /* Host hooks for the exact rules, all optional: instrumentation and host
+  * features, never needed for correctness. */
+ typedef struct SnesBeamFrameHooks {

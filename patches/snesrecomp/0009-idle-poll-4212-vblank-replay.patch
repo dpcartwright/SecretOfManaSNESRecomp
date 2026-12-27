@@ -1,0 +1,163 @@
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -136,6 +136,10 @@
+     return bank <= 0x3F || (bank >= 0x80 && bank <= 0xBF);
+ }
+ 
++static int bridge_is_ppu_status(uint32_t adr) {
++    return (uint16_t)(adr & 0xFFFF) == 0x4212u;
++}
++
+ static int bridge_apu_port_diag_enabled(void) {
+     static int enabled = -1;
+     if (enabled < 0)
+@@ -345,7 +349,7 @@
+     CpuState *cpu = (CpuState *)mem;
+     const uint64_t lead_master = s_interp_bus_master;
+     const unsigned lead_cycles = s_interp_bus_cycles;
+-    const int poll_port = s_idle_poll_now && bridge_is_apu_port(adr);
++    const int poll_port = s_idle_poll_now && (bridge_is_apu_port(adr) || bridge_is_ppu_status(adr));
+     bridge_timing_bus(adr);
+     bridge_note_access(adr, 0);
+     uint8_t value;
+@@ -2639,6 +2643,11 @@
+      * (replayed live), 2 when it made more (never replayed). */
+     struct {
+         uint64_t master, poll_lead_master;
++        /* The interpreter's bus-master/cycle counters as this step left
++         * them (post-execution), so a replayed step can restore the exact
++         * bus state the interpreted step would have. */
++        uint64_t post_bm;
++        uint32_t post_bc;
+         uint32_t poll_adr;
+         unsigned poll_lead_cycles;
+         uint8_t cyc, open_bus, poll, poll_value;
+@@ -3163,8 +3172,7 @@
+                                  * each step, in its order: the step cap, then
+                                  * the deadline. */
+                                 if (steps + j >= step_cap) { capped = 1; break; }
+-                                if (cpu->master_cycles >= s_lle_master_deadline)
+-                                    break;
++                                if (cpu->master_cycles >= s_lle_master_deadline) break;
+                                 /* A device poll's port read, live: the same
+                                  * clock sync, sample point and APU flush the
+                                  * interpreted read makes. When the device has
+@@ -3183,18 +3191,42 @@
+                                     const uint8_t v = bridge_bus_read(cpu, idle_cost[e].poll_adr);
+                                     s_idle_poll_now = 0;
+                                     s_interp_bus_timing_active = 0;
+-                                    if (v != idle_cost[e].poll_value) { answered = 1; break; }
++                                    const int poll_ans = bridge_is_ppu_status(idle_cost[e].poll_adr)
++                                        ? (((v ^ idle_cost[e].poll_value) & 0x80u) != 0)
++                                        : (v != idle_cost[e].poll_value);
++                                    if (poll_ans) {
++                                        /* The answer lap reads the poll port
++                                         * twice: the live probe above (+256 to
++                                         * the pace estimate via cpu_pace_cycles)
++                                         * and the interpreter's own execution of
++                                         * this step once the replay hands it
++                                         * back (+256 again). The interpreted
++                                         * baseline reads it once. Cancel the
++                                         * probe's credit so the diagnostic pace
++                                         * estimate (hashed, not behavioural)
++                                         * tracks the interpreter's. */
++                                        g_main_cpu_cycles_estimate -= 256;
++                                        s_interp_continuous_read_epoch--;
++                                        answered = 1;
++                                        break;
++                                    }
+                                 }
+                                 g_interp_bridge_steps++;
+                                 cpu->cycles += idle_cost[e].cyc;
+                                 cpu->master_cycles += idle_cost[e].master;
+                                 snes_refresh_charge();
+                                 cpu->open_bus = idle_cost[e].open_bus;
++                                /* Leave the bus counters exactly as the interpreted
++                                 * step would: the probe read above already set them
++                                 * for a poll step (post_bm == what it left), and a
++                                 * non-poll step replaces the stale probe residue with
++                                 * this step's true value, so the replayed tail's
++                                 * hashed bm/bc residue tracks the interpreter. */
++                                s_interp_bus_master = idle_cost[e].post_bm;
++                                s_interp_bus_cycles = idle_cost[e].post_bc;
+                                 if (apu_pending) {
+                                     s_apu_pending_master += idle_cost[e].master;
+                                     if (s_apu_pending_master >= bridge_bounce_flush_thresh()) {
+-                                        cpu->coprocessor_master_cycles = cpu->master_cycles;
+-                                        snes_sync_master_clock(g_snes, cpu->master_cycles);
+                                         bridge_apu_flush(cpu);
+                                     }
+                                 }
+@@ -3220,6 +3252,23 @@
+                                 idle_answered_step = steps + 1;
+                                 goto idle_poll_answered;
+                             }
++                            /* The interpreter fires the scheduler's
++                             * last-instruction hook (the beam driver's pc hook)
++                             * before every opcode; a replayed step skips it, so
++                             * a deadline break here would leave the driver's
++                             * s_last_pc pointing at the pre-replay opcode. The
++                             * frame-boundary NMI-approach gate (finish_nmi_
++                             * approach) reads that PC after the slice and would
++                             * charge one spurious instruction. Report the last
++                             * step actually charged (slot j-1), whose next is
++                             * the resume PC being set below, so the driver sees
++                             * the same last instruction the interpreter would
++                             * have left. */
++                            if (j > 0 && g_interp_bridge_pc_hook) {
++                                const long last_slot = (first + (j - 1) % period) & 63;
++                                g_interp_bridge_pc_hook(qring[last_slot].pc,
++                                                        in.mf ? 1 : 0, in.xf ? 1 : 0);
++                            }
+                             lle_resume_set(at->pc, INTERP_RESUME_SITE_DEADLINE, in.sp);
+                             sync_interp_to_cpu(&in, cpu);
+                             bridge_apu_flush(cpu);
+@@ -4047,6 +4096,11 @@
+                 idle_cost[steps & 63].poll_lead_cycles = s_poll_read.lead_cycles;
+                 idle_cost[steps & 63].poll_value = s_poll_read.value;
+             }
++            /* Capture the bus counters this step left, for the replay to
++             * restore (the interpreter resets them at the next step's start,
++             * so this is the value the residue must carry for this step). */
++            idle_cost[steps & 63].post_bm = s_interp_bus_master;
++            idle_cost[steps & 63].post_bc = s_interp_bus_cycles;
+         }
+ 
+         /* Env-gated per-instruction cycle watch (SNESRECOMP_CYC_WATCH="lo-hi"
+--- a/docs/IDLE_POLL.md
++++ b/docs/IDLE_POLL.md
+@@ -48,8 +48,8 @@
+ 3. **No volatile read.** Every read was WRAM or ROM: no MMIO, APU port,
+    coprocessor window, cartridge RAM or open bus (volatile epoch unchanged).
+    One exception: a **device poll**, where the only volatile reads in the
+-   cycle are APU-port reads ($2140-$217F) made by a declared instruction, one
+-   per step at most. See [Device polls](#device-polls).
++   cycle are the declared instruction's own APU-port ($2140-$217F) or PPU
++   status ($4212) reads, one per step at most. See [Device polls](#device-polls).
+ 4. **No live read but the declared poll's.** A direct-page read from any
+    other instruction is still live.
+ 5. **The cycle contains a declared PC.**
+@@ -127,6 +127,23 @@
+ idempotent at the same clock, so the interpreted read sees the same value. The
+ step handed back is always interpreted before the detector may replay again.
+ 
++A declared PC may also poll the PPU status register `$4212`, as a frame
++pacer's vblank wait does:
++
++```
++loop:   LDA $4212   ; read PPU status — the declared poll
++        AND #$80    ; the vblank flag is bit 7
++        BEQ loop    ; still clear: wait again
++```
++
++Bit 7 of `$4212` is the vblank flag, so this wait answers once per field.
++The replay reads `$4212` live at every lap exactly as for an APU port, but
++the answer test keys on bit 7 alone (`(v ^ recorded) & 0x80`), not the whole
++byte: bit 6 (hblank) toggles every scanline, so a whole-byte test would
++false-trigger on it. Secret of Mana's frame pacer
++declares this spin; replaying it left all 8000 frame-end master clocks of
++its TAS identical to the interpreted run.
++
+ All the other guards still apply: no write in the cycle (so no port write is
+ skipped), no other volatile read, no IRQ that could be taken.
+ 

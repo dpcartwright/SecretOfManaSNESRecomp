@@ -1,0 +1,85 @@
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -249,18 +249,24 @@
+  * configuration, not guest state: it lasts until cleared and is not saved. */
+ enum { kInterpIdlePollSlots = 8 };
+ static uint32_t s_idle_poll_pcs[kInterpIdlePollSlots];
++static uint8_t s_idle_poll_masks[kInterpIdlePollSlots];
+ static int s_idle_poll_count;
+ static int s_idle_poll_now;
+ 
+-bool interp_bridge_set_idle_poll(uint32_t pc24) {
++bool interp_bridge_set_idle_poll_mask(uint32_t pc24, uint32_t mask) {
+     const uint32_t key = pc24 & 0x7FFFFFu;
+     for (int i = 0; i < s_idle_poll_count; i++)
+         if (s_idle_poll_pcs[i] == key) return true;
+     if (s_idle_poll_count >= kInterpIdlePollSlots) return false;
+-    s_idle_poll_pcs[s_idle_poll_count++] = key;
++    s_idle_poll_pcs[s_idle_poll_count] = key;
++    s_idle_poll_masks[s_idle_poll_count++] = (uint8_t)(mask & 0xFFu);
+     return true;
+ }
+ 
++bool interp_bridge_set_idle_poll(uint32_t pc24) {
++    return interp_bridge_set_idle_poll_mask(pc24, 0x80u);
++}
++
+ void interp_bridge_clear_idle_polls(void) {
+     s_idle_poll_count = 0;
+     s_idle_poll_now = 0;
+@@ -273,6 +279,16 @@
+     return 0;
+ }
+ 
++/* The declared answer mask for a poll PC: the bits the replay's answer-check
++ * compares (bit7 vblank waits default to 0x80; a bit0 auto-joypad wait declares
++ * 0x01). An undeclared PC falls back to 0x80, matching the historical check. */
++static uint8_t bridge_idle_poll_mask_for(uint32_t pc24) {
++    const uint32_t key = pc24 & 0x7FFFFFu;
++    for (int i = 0; i < s_idle_poll_count; i++)
++        if (s_idle_poll_pcs[i] == key) return s_idle_poll_masks[i];
++    return 0x80u;
++}
++
+ /* Can a stable cycle of `period` steps be replayed to the master deadline
+  * without skipping an event the interpreted run would meet? Under a deadline
+  * the bridge samples one kind of event between instructions: an IRQ. The
+@@ -2650,7 +2666,7 @@
+         uint32_t post_bc;
+         uint32_t poll_adr;
+         unsigned poll_lead_cycles;
+-        uint8_t cyc, open_bus, poll, poll_value;
++        uint8_t cyc, open_bus, poll, poll_value, poll_mask;
+     } idle_cost[64];
+     /* The quiescent detector's candidates, bucketed by a hash of every field
+      * both matchers compare (PC, registers, flags, widths, write epoch and
+@@ -3192,7 +3208,7 @@
+                                     s_idle_poll_now = 0;
+                                     s_interp_bus_timing_active = 0;
+                                     const int poll_ans = bridge_is_ppu_status(idle_cost[e].poll_adr)
+-                                        ? (((v ^ idle_cost[e].poll_value) & 0x80u) != 0)
++                                        ? (((v ^ idle_cost[e].poll_value) & idle_cost[e].poll_mask) != 0)
+                                         : (v != idle_cost[e].poll_value);
+                                     if (poll_ans) {
+                                         /* The answer lap reads the poll port
+@@ -4095,6 +4111,7 @@
+                 idle_cost[steps & 63].poll_lead_master = s_poll_read.lead_master;
+                 idle_cost[steps & 63].poll_lead_cycles = s_poll_read.lead_cycles;
+                 idle_cost[steps & 63].poll_value = s_poll_read.value;
++                idle_cost[steps & 63].poll_mask = bridge_idle_poll_mask_for(pc_before);
+             }
+             /* Capture the bus counters this step left, for the replay to
+              * restore (the interpreter resets them at the next step's start,
+--- a/runner/src/snes/interp_bridge.h
++++ b/runner/src/snes/interp_bridge.h
+@@ -188,6 +188,10 @@
+  * interp_bridge_clear_idle_polls(), across runs, resets and savestate loads,
+  * and is not saved. Contract: docs/IDLE_POLL.md. */
+ bool interp_bridge_set_idle_poll(uint32_t pc24);
++/* Same as interp_bridge_set_idle_poll, but declares the answer mask explicitly:
++ * the bits of the polled port byte the replay's exit condition compares (e.g.
++ * 0x01 for an auto-joypad bit0 wait). Default declarations use 0x80 (bit7). */
++bool interp_bridge_set_idle_poll_mask(uint32_t pc24, uint32_t mask);
+ void interp_bridge_clear_idle_polls(void);
+ 
+ /*

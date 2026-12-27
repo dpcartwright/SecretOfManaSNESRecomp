@@ -1,0 +1,220 @@
+--- a/runner/src/snes/interp_bridge.c
++++ b/runner/src/snes/interp_bridge.c
+@@ -279,6 +279,10 @@
+     return 0;
+ }
+ 
++int interp_bridge_is_idle_poll_pc(uint32_t pc24) {
++    return bridge_is_idle_poll(pc24);
++}
++
+ /* The declared answer mask for a poll PC: the bits the replay's answer-check
+  * compares (bit7 vblank waits default to 0x80; a bit0 auto-joypad wait declares
+  * 0x01). An undeclared PC falls back to 0x80, matching the historical check. */
+@@ -3129,16 +3133,60 @@
+                 h *= k;
+                 qb = (unsigned)(h >> 58);
+             }
++            /* The state fields both matchers compare, in one place so the
++             * idle pre-scan and the candidate loop cannot drift apart. The
++             * step number is deliberately not among them: the quiescent
++             * matcher reads a zero step as an unwritten slot, while a declared
++             * idle poll may replay the run's own first step (a slice that
++             * resumes inside a spin has no earlier lap to measure). */
++#define QSTATE_FIELDS(sl, sn)                                             \
++            ((sl)->pc==(sn)->pc && (sl)->a==(sn)->a &&                     \
++             (sl)->x==(sn)->x && (sl)->y==(sn)->y &&                       \
++             (sl)->sp==(sn)->sp && (sl)->dp==(sn)->dp &&                   \
++             (sl)->db==(sn)->db && (sl)->k==(sn)->k &&                     \
++             (sl)->c==(sn)->c && (sl)->z==(sn)->z &&                       \
++             (sl)->v==(sn)->v && (sl)->n==(sn)->n &&                       \
++             (sl)->i==(sn)->i && (sl)->d==(sn)->d &&                       \
++             (sl)->mf==(sn)->mf && (sl)->xf==(sn)->xf &&                   \
++             (sl)->e==(sn)->e &&                                           \
++             (sl)->write_epoch==(sn)->write_epoch)
++            /* A candidate for the quiescent matcher: written this run (a zero
++             * step is "unwritten") and recent enough to be the same cycle. */
++#define QSTATE_MATCH(sl, sn, st)                                          \
++            ((sl)->step && (st) - (sl)->step <= 256 && QSTATE_FIELDS(sl, sn))
++            /* Which candidate a declared idle poll replays from
++             * (docs/IDLE_POLL.md, "Which lap is replayed"). The ring is
++             * per-run, and the ascending slot scan meets a spin's FIRST visit
++             * first: on a loop that recurs every few steps that entry's
++             * idle_repeats can never grow past the replay threshold, so the
++             * cycle is interpreted for the whole run. Declaring a poll is what
++             * makes the nearest repeat the right lap to measure, so the idle
++             * branch takes the LATEST qualifying candidate instead. Nothing
++             * else moves: the quiescent matcher below still sees the same
++             * candidates in the same order, and the epoch and guard checks and
++             * the replay itself are unchanged. `idle_nearest` is a step, or -1
++             * when no candidate qualifies. */
++            long idle_nearest = -1;
++            if (s_idle_poll_count && steps != idle_answered_step) {
++                for (uint64_t qm = qbucket[qb]; qm; qm &= qm - 1) {
++                    const QuiescentState *old = &qring[bridge_ctz64(qm)];
++                    if (!QSTATE_FIELDS(old, &now)) continue;
++                    if (steps - old->step > 256) continue;
++                    /* The two epoch conditions the idle branch applies below. */
++                    if (!(old->idle_live_epoch==now.idle_live_epoch &&
++                          (old->volatile_read_epoch==now.volatile_read_epoch ||
++                           (old->volatile_read_epoch!=now.volatile_read_epoch &&
++                            old->volatile_other_epoch==now.volatile_other_epoch))))
++                        continue;
++                    if (old->step > idle_nearest) idle_nearest = old->step;
++                }
++            }
+             for (uint64_t qm = qbucket[qb]; qm; qm &= qm - 1) {
+                 QuiescentState *old=&qring[bridge_ctz64(qm)];
+-                if (!(old->step && steps-old->step<=256 &&
+-                      old->pc==now.pc && old->a==now.a && old->x==now.x &&
+-                      old->y==now.y && old->sp==now.sp && old->dp==now.dp &&
+-                      old->db==now.db && old->k==now.k && old->c==now.c &&
+-                      old->z==now.z && old->v==now.v && old->n==now.n &&
+-                      old->i==now.i && old->d==now.d && old->mf==now.mf &&
+-                      old->xf==now.xf && old->e==now.e &&
+-                      old->write_epoch==now.write_epoch))
++                /* The idle matcher's chosen candidate gets in even when the
++                 * quiescent matcher would call its step unwritten. */
++                if (!QSTATE_MATCH(old, &now, steps) &&
++                    !(idle_nearest >= 0 && old->step == idle_nearest))
+                     continue;
+                 /* A declared idle poll's cycle: same state, no write, no
+                  * volatile read, and no live read but the declared poll's.
+@@ -3151,11 +3199,12 @@
+                     old->volatile_read_epoch!=now.volatile_read_epoch &&
+                     old->volatile_other_epoch==now.volatile_other_epoch;
+                 if (s_idle_poll_count && !idle_seen && steps != idle_answered_step &&
++                    old->step == idle_nearest &&
+                     old->idle_live_epoch==now.idle_live_epoch &&
+                     (old->volatile_read_epoch==now.volatile_read_epoch || device_poll)) {
+                     idle_seen = 1;
+                     now.idle_repeats=old->idle_repeats+1;
+-                    if (now.idle_repeats>=2 && s_lle_master_deadline &&
++                    if (now.idle_repeats>=1 && s_lle_master_deadline &&
+                         bridge_idle_replay_allowed(&in, steps - old->step)) {
+                         const long first = old->step;
+                         const long period = steps - old->step;
+@@ -3292,7 +3341,8 @@
+                         }
+                     }
+                 }
+-                if (old->continuous_read_epoch==now.continuous_read_epoch) {
++                if (QSTATE_MATCH(old, &now, steps) &&
++                    old->continuous_read_epoch==now.continuous_read_epoch) {
+                     now.repeats=old->repeats+1;
+                     if (now.repeats>=2) {
+                         /* Stable CPU/memory state is a genuine cooperative
+@@ -3328,6 +3378,8 @@
+             }
+             qring[steps & 63]=now;
+         }
++#undef QSTATE_MATCH
++#undef QSTATE_FIELDS
+         if (s_pre_opcode_hook_count > 0) {
+             const uint32_t key = pc_before & 0x7FFFFFu;
+             bool redirected = false;
+--- a/runner/src/snes/interp_bridge.h
++++ b/runner/src/snes/interp_bridge.h
+@@ -193,6 +193,11 @@
+  * 0x01 for an auto-joypad bit0 wait). Default declarations use 0x80 (bit7). */
+ bool interp_bridge_set_idle_poll_mask(uint32_t pc24, uint32_t mask);
+ void interp_bridge_clear_idle_polls(void);
++/* True when `pc24` is a declared idle poll (bank-mirror masked), so a host can
++ * ask before it slices a run: the beam driver keeps a slice that resumes inside
++ * a declared poll running to its hard deadline instead of stopping it at the
++ * next DRAM refresh point (docs/IDLE_POLL.md, "Slice boundaries"). */
++int interp_bridge_is_idle_poll_pc(uint32_t pc24);
+ 
+ /*
+  * Run the interpreter over guest code at entry_pc24, in the context of `cpu`.
+--- a/runner/src/beam_frame_driver.c
++++ b/runner/src/beam_frame_driver.c
+@@ -324,6 +324,16 @@
+       const uint64_t before = g_cpu.master_cycles;
+       uint64_t deadline = watch ? before + 1u : next_refresh_stop(before);
+       if (deadline > cpu_end) deadline = cpu_end;
++      /* A slice that resumes inside a declared idle poll keeps running to the
++       * hard deadline instead of stopping at the next DRAM refresh point: the
++       * poll's step charging covers those stalls itself, and each extra
++       * boundary costs the replay one measured lap before it may start
++       * (docs/IDLE_POLL.md, "Slice boundaries"). Everything else still ends
++       * the run: an IRQ (sampled per step), a WAI, the step cap, or leaving
++       * the spin. */
++      if (!watch && deadline < cpu_end &&
++          interp_bridge_is_idle_poll_pc(s_resume_pc))
++        deadline = cpu_end;
+       /* A refresh stop before the field end: only the field end is hard. */
+       if (run_slice(deadline, watch || deadline >= frame_end ? deadline : frame_end))
+         slices--;
+--- a/docs/IDLE_POLL.md
++++ b/docs/IDLE_POLL.md
+@@ -67,6 +67,49 @@
+ counts the declared poll's reads, so a declaration never changes what that
+ detector decides.
+ 
++## Which lap is replayed
++
++The detector records every interpreted step of a run in a 64-slot ring, and a
++cycle is replayed from a step the run has seen the same state at. On a spin
++whose state recurs every few steps that step is the previous lap, so the ring
++already holds what the replay needs; what it does not hold, on a run that
++begins inside the spin, is a lap at all.
++
++Three rules decide which lap, and they interact with the ring's scan order:
++
++- **The nearest qualifying step, not the oldest.** The ring scan walks slots in
++  ascending order, which on a recurring state is the run's *first* visit. That
++  entry's `idle_repeats` never grows -- every later visit compares against it
++  again -- so the counter freezes one short of the replay threshold and the
++  cycle is interpreted for the rest of the run. A declared poll therefore
++  selects the latest qualifying step, and the counter advances one lap per
++  visit.
++- **One repeat is enough.** Two repeats cost every sliced run an extra
++  interpreted lap, and on a spin entered mid-wait through a DRAM refresh stop
++  that is most of what the run interprets. A declared poll replays at the first
++  repeat: the guards above already establish that the same state recurred, that
++  nothing wrote to memory, and that no volatile read but the poll's happened,
++  and the poll itself is read live on every replayed lap, so the answer is
++  still seen at the instruction it happens on.
++- **The run's own first step is a candidate.** A slice that resumes inside a
++  spin has no earlier lap to measure; with the step number excluded from the
++  candidate test, that slice measures exactly one lap and replays from the
++  second. The quiescent matcher keeps its own rule -- a zero step still reads
++  as an unwritten slot there -- so its decisions, and with them the timing of
++  any run that is not in a declared poll, are unchanged.
++
++Measured on the Secret of Mana 8000-frame TAS (a per-frame hash A/B
++against the interpreted baseline over all 8000 frames),
++each rule on top of the one before it, every run bit-exact:
++
++| rules | interpreter share | pacer page $C0:1D00 |
++|---|---|---|
++| none (declarations only) | 52.43 % | 44.76 % |
++| nearest qualifying step | 19.73 % | 12.32 % |
++| + one repeat | 14.36 % | 8.36 % |
++| + the run's first step | 12.73 % | 5.38 % |
++| + slice boundaries (below) | 7.47 % | 0.09 % |
++
+ ## What the replay reproduces
+ 
+ The cycle's steps recur with the costs they were just measured at. For each
+@@ -166,6 +209,19 @@
+ replayed cycle reads no MMIO (guard 3), no IRQ can be taken (guard 6), and
+ HDMA cannot write the polled memory (guard 8).
+ 
++## Slice boundaries
++
++The beam driver ends a run at the next DRAM refresh point, one per scanline,
++so a spin that lasts half a field is that many runs -- and a run that begins
++inside the spin has no lap behind it, so each one pays the measured lap the
++rules above cannot remove. A slice that resumes at a declared poll PC therefore
++keeps running to its hard deadline: the run still ends at the frame end, at an
++IRQ (sampled every step), at a WAI, at the step cap, or when the spin is left,
++and the poll's own step charging already covers the refresh stalls those
++boundaries were there to place. On the Secret of Mana TAS this is the last
++41 % of the pacer page: 12.73 % -> 7.47 % interpreter share, the run bit-exact
++again, and the frame itself slightly *cheaper* in host time.
++
+ ## Tests
+ 
+ `tests/interp816/bridge_test.c`, scenario S18, runs each case twice, spinning

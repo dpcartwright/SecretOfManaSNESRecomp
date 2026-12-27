@@ -1,0 +1,16 @@
+# External inputs, pinned by full commit SHA (never by branch name).
+# Read by tools/fetch-sources.sh ("name = url#commit").
+
+# Framework (recompiler + runtime). Published branch whose tree is the framework
+# revision this game was developed against; patches/snesrecomp/*.patch apply on top.
+snesrecomp = https://github.com/dpcartwright/snesrecomp.git#9efd7d692771c192cec8787eb153054d3b67fd0d
+
+# The public bit-exact decompilation of Secret of Mana, at the commit the recompiler
+# configuration was checked against. Reference only: the build never reads it.
+secretofmana-decomp = https://github.com/jeff-strutb/secretofmana#dc38624f2c1f3713a5ac320fb427f44d10a89e41
+
+# The cartridge (Secret of Mana, USA). Headerless image; full table in rom/README.md.
+# port/rom_identity.txt is the copy the build and port/tools/regen.sh check.
+rom_size = 2097152
+rom_sha256 = 4c15013131351e694e05f22e38bb1b3e4031dedac77ec75abecebe8520d82d5f
+rom_sha1 = 8133041a363e3cc68cedef40b49b6d20d03c505d
