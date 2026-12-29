@@ -1,0 +1,21 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Secret of Mana",
+  "system": "SNES",
+  "type": "recomp",
+  "toolchain": "Snesrecomp",
+  "original": {
+    "region": "USA",
+    "sha1": "8133041a363e3cc68cedef40b49b6d20d03c505d",
+    "crc32": "d0176b24",
+    "size": 2097152
+  },
+  "project": "SecretOfManaSNESRecomp",
+  "status": "released",
+  "maintainers": [
+    {
+      "name": "dpcartwright",
+      "link": "https://github.com/dpcartwright"
+    }
+  ]
+}
